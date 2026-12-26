@@ -75,6 +75,7 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
     private val militaryUnits = civUnits.count { it.baseUnit.isMilitary }
     private val workers = civUnits.count { it.cache.hasUniqueToBuildImprovements}.toFloat()
     private val cities = civInfo.cities.size
+    private val tradeRouteCities = civInfo.cities.filter { it != civInfo.getCapital() && it.isConnectedToCapital() }
     private val allTechsAreResearched = civInfo.tech.allTechsAreResearched()
 
     private val isAtWar = civInfo.isAtWar()
@@ -404,6 +405,14 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
                 val foodGain = cityStats.currentCityStats.food + buildingStats.food
                 val relativeAmount = unique.params[0].toFloat() / 100f
                 stats[Stat.Food] += foodGain * relativeAmount // Essentialy gives us the food per turn this unique saves us
+            }
+        }
+
+        // Not in buildingStats: every connected city gets these, and the cloned city never counts as connected
+        for (tradeRouteCity in tradeRouteCities) {
+            building.forEachMatchingUnique(UniqueType.StatsFromTradeRoute, tradeRouteCity.state) { unique ->
+                if (!unique.isLocalEffect || tradeRouteCity == city)
+                    stats.add(unique.stats)
             }
         }
         return stats
